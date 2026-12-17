@@ -23,11 +23,13 @@
             <h5>Delivery & Payment (Demo)</h5>
             <input type="text" id="address" class="form-control mb-2" placeholder="Delivery Address" required>
             <input type="text" id="phone" class="form-control mb-2" placeholder="Contact Phone" required>
-            <select id="paymentMethod" class="form-select mb-2">
+            <input type="text" id="couponCode" class="form-control mb-2" placeholder="Coupon code (optional)">
+<select id="paymentMethod" class="form-select mb-2">
                 <option value="bKash">bKash</option>
                 <option value="Nagad">Nagad</option>
                 <option value="Card">Card</option>
-                <option value="COD">COD</option>
+                <option value="Stripe">Pay Online (Stripe Test)</option>
+<option value="COD">COD</option>
             </select>
             <input type="text" id="paymentInfo" class="form-control mb-3" placeholder="Demo transaction/reference (not needed for COD)">
             <button class="btn btn-success w-100" onclick="placeOrder()">Complete Order</button>
@@ -112,6 +114,7 @@
                         address: address,
                         phone: phone,
                         paymentMethod: paymentMethod,
+                        couponCode: document.getElementById('couponCode').value.trim(),
                         paymentInfo: paymentInfo || 'COD'
                     })
                 });
@@ -119,6 +122,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
+                    if (paymentMethod === 'Stripe') { localStorage.removeItem('cart'); return payOnline(data._id); }
                     alert('Order placed successfully!');
                     localStorage.removeItem('cart');
                     location.href = 'orders.html';
@@ -134,5 +138,6 @@
         // Initialize cart on page load
         loadCart();
     </script>
+<script src="features.js"></script>
 </body>
 </html>

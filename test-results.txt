@@ -1,0 +1,52 @@
+
+> test
+> jest --runInBand --verbose
+
+  console.warn
+    getPath: MongoMemoryServer: Possible version conflict
+      SystemBinary version: "6.0.16"
+      Requested version:    "8.3.16"
+    
+      Using SystemBinary!
+
+      10 |
+      11 | beforeAll(async () => {
+    > 12 |   db = await MongoMemoryServer.create();
+         |        ^
+      13 |   Object.assign(process.env, { MONGO_URI: db.getUri(), VERCEL: '1', STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test' });
+      14 |   app = require('../api/index');
+      15 |   const u = { name: 'T', email: 't@x.com', password: 'secret1' };
+
+      at Function.getPath (node_modules/mongodb-memory-server-core/src/util/MongoBinary.ts:109:21)
+      at MongoInstance.start (node_modules/mongodb-memory-server-core/src/util/MongoInstance.ts:381:22)
+      at Function.create (node_modules/mongodb-memory-server-core/src/util/MongoInstance.ts:304:7)
+      at MongoMemoryServer._startUpInstance (node_modules/mongodb-memory-server-core/src/MongoMemoryServer.ts:534:18)
+      at MongoMemoryServer.start (node_modules/mongodb-memory-server-core/src/MongoMemoryServer.ts:350:5)
+      at Function.create (node_modules/mongodb-memory-server-core/src/MongoMemoryServer.ts:317:5)
+      at Object.<anonymous> (tests/api.test.js:12:8)
+
+  console.log
+    ◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (node_modules/dotenv/lib/main.js:131:11)
+
+  console.log
+    ✅ MongoDB Connected Successfully!
+
+      at log (api/index.js:67:17)
+
+PASS tests/api.test.js (9.509 s)
+  ✓ creates an order (22 ms)
+  ✓ forgot-password does not reveal unknown emails (11 ms)
+  ✓ reset-password rejects a bad token (8 ms)
+  ✓ customer cannot create coupon (5 ms)
+  ✓ webhook rejects a bad signature (538 ms)
+  ✓ signed webhook marks order Paid (88 ms)
+  ✓ vendor, coupon, payment session, dashboard, wishlist (73 ms)
+  ✓ reset link works only once (100 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        10.399 s
+Ran all test suites.

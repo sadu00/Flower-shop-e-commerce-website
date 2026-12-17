@@ -123,11 +123,13 @@
                     <form id="checkoutForm" onsubmit="placeOrder(event)">
                         <input type="text" id="deliveryAddress" class="form-control rounded-3 mb-2" placeholder="Delivery Address (e.g. House #10, Road #5, Dhaka)" required>
                         <input type="text" id="phone" class="form-control rounded-3 mb-2" placeholder="Contact Phone Number" required>
-                        <select id="paymentMethod" class="form-select rounded-3 mb-3" required onchange="togglePaymentInput()">
+                        <input type="text" id="couponCode" class="form-control mb-2" placeholder="Coupon code (optional)">
+<select id="paymentMethod" class="form-select rounded-3 mb-3" required onchange="togglePaymentInput()">
                             <option value="bKash">bKash (Demo)</option>
                             <option value="Nagad">Nagad (Demo)</option>
                             <option value="Card">Credit/Debit Card (Demo)</option>
-                            <option value="COD">Cash on Delivery</option>
+                            <option value="Stripe">Pay Online (Stripe Test)</option>
+<option value="COD">Cash on Delivery</option>
                         </select>
                         <div id="demoPaymentBox" class="alert alert-info p-2 mb-3 rounded-3">
                             <small id="paymentInstruction">Enter your bKash Transaction ID / Account Number below (Simulated):</small>
@@ -396,7 +398,7 @@
             const infoInput = document.getElementById('demoPaymentInfo');
             const instruction = document.getElementById('paymentInstruction');
 
-            if (method === 'COD') {
+            if (method === 'COD' || method === 'Stripe') {
                 box.style.display = 'none';
                 infoInput.required = false;
             } else {
@@ -425,6 +427,7 @@
                 address: document.getElementById('deliveryAddress').value,
                 phone: document.getElementById('phone').value,
                 paymentMethod: document.getElementById('paymentMethod').value,
+                couponCode: document.getElementById('couponCode').value.trim(),
                 paymentInfo: document.getElementById('demoPaymentInfo').value || 'COD'
             };
 
@@ -440,6 +443,7 @@
                 const resData = await res.json();
 
                 if (res.ok) {
+                    if (data.paymentMethod === 'Stripe') { cart = []; saveCart(); return payOnline(resData._id); }
                     alert('🎉 Payment Simulated Successfully! Order Placed.');
                     cart = [];
                     saveCart();
@@ -693,5 +697,6 @@
         fetchProducts();
         updateCartUI();
     </script>
+<script src="features.js"></script>
 </body>
 </html>
