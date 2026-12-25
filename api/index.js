@@ -821,11 +821,10 @@ app.get('/api/orders', async (req, res) => {
 // ---------------- Create Order ----------------
 
 app.post('/api/orders', authenticateToken, async (req, res) => {
+    const reserved = [];
 
     try {
-
         const userId = req.user.id || req.user._id;
-
         const user = await User.findById(userId);
 
         if (!user) {
@@ -842,85 +841,107 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
             return res.status(400).json({ message: 'Address and phone are required.' });
         }
 
+        const verifiedItems = [];
+
+        for (const item of items) {
+            const productId = item.productId || item._id || item.id;
+            const qty = Number(item.qty ?? item.quantity ?? 1);
+
+            if (!productId || !mongoose.Types.ObjectId.isValid(productId) || !Number.isInteger(qty) || qty <= 0) {
+                for (const r of reserved) {
+                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
+                }
+                return res.status(400).json({ message: 'Invalid product or quantity in cart.' });
+            }
+
+            const updatedProduct = await Product.findOneAndUpdate(
+                { _id: productId, stock: { $gte: qty } },
+                { $inc: { stock: -qty } },
+                { new: true }
+            );
+
+            if (!updatedProduct) {
+                for (const r of reserved) {
+                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
+                }
+                return res.status(409).json({ message: `Insufficient stock for ${item.title || 'selected product'}.` });
+            }
+
+            reserved.push({ productId: updatedProduct._id, qty });
+            verifiedItems.push({
+                productId: updatedProduct._id,
+                title: updatedProduct.title,
+                price: updatedProduct.price,
+                qty
+            });
+        }
+
+        const computedTotal = verifiedItems.reduce(
+            (sum, i) => sum + Number(i.price) * Number(i.qty), 0
+        );
+
         const order = new Order({
-
             userId: user._id,
-
             customerName: user.name,
-
             phone,
-
             address,
-
-            items,
-
-            totalAmount: Number(totalAmount) || items.reduce(
-                (sum, i) => sum + Number(i.price) * (Number(i.qty) || 1), 0
-            ),
-
+            items: verifiedItems,
+            totalAmount: Number(totalAmount) || computedTotal,
             paymentMethod: paymentMethod || 'COD',
-
             paymentInfo: paymentInfo || 'COD'
-
         });
+
+        if (typeof app.locals.quote === 'function') {
+            const priced = await app.locals.quote(order, req.body.couponCode);
+            if (req.body.couponCode && !priced) {
+                for (const r of reserved) {
+                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
+                }
+                return res.status(400).json({ message: 'Invalid or expired coupon.' });
+            }
+        }
 
         await order.save();
-
         res.status(201).json(order);
-
     } catch (err) {
-
-        res.status(500).json({
-            message: err.message
-        });
-
+        for (const r of reserved) {
+            await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
+        }
+        res.status(500).json({ message: err.message });
     }
-
 });
 
 
 // ---------------- Update Order Status ----------------
 
-app.put(
-    '/api/orders/:id/status',
-    async (req, res) => {
-
-        try {
-
-            const order =
-                await Order.findByIdAndUpdate(
-
-                    req.params.id,
-
-                    {
-
-                        status:
-                            req.body.status
-
-                    },
-
-                    {
-
-                        new: true
-
-                    }
-
-                );
-
-            res.json(order);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message: err.message
-
-            });
-
+app.put('/api/orders/:id/status', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const nextStatus = req.body.status;
+        const existingOrder = await Order.findById(req.params.id);
+        if (!existingOrder) {
+            return res.status(404).json({ message: 'Order not found' });
         }
 
+        const wasCancelled = String(existingOrder.status).toLowerCase() === 'cancelled';
+        const isCancellingNow = String(nextStatus).toLowerCase() === 'cancelled';
+
+        if (!wasCancelled && isCancellingNow && Array.isArray(existingOrder.items)) {
+            for (const item of existingOrder.items) {
+                const productId = item.productId || item._id || item.id;
+                const qty = Number(item.qty ?? item.quantity ?? 0);
+                if (productId && qty > 0) {
+                    await Product.findByIdAndUpdate(productId, { $inc: { stock: qty } });
+                }
+            }
+        }
+
+        existingOrder.status = nextStatus;
+        await existingOrder.save();
+        res.json(existingOrder);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
-);
+});
 
 
 // ---------------- Delete Order ----------------
