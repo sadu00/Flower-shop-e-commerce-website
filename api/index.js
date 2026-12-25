@@ -227,6 +227,12 @@ const productSchema = new mongoose.Schema({
     description: {
         type: String,
         default: ''
+    },
+
+    stock: {
+        type: Number,
+        default: 10,
+        min: 0
     }
 
 });
