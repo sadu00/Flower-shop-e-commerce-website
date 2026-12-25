@@ -914,6 +914,14 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 
 // ---------------- Update Order Status ----------------
 
+const requireAdmin = (req, res, next) => {
+    const role = String(req.user?.role || "").toLowerCase();
+    if (role !== "admin") {
+        return res.status(403).json({ message: "Admin access required." });
+    }
+    next();
+};
+
 app.put('/api/orders/:id/status', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const nextStatus = req.body.status;
