@@ -41,13 +41,6 @@
         <input type="password" id="regPass" class="form-control mb-2 rounded-3" placeholder="Password">
         
         <!-- Account Role Selection -->
-        <div class="mb-3">
-            <label class="form-label small fw-medium mb-1">Register As:</label>
-            <select id="regRole" class="form-select rounded-3">
-                <option value="customer" selected>Customer</option>
-                <option value="admin">Admin</option>
-            </select>
-        </div>
 
         <button class="btn btn-outline-secondary w-100 rounded-3 py-2 fw-medium" onclick="register()">Register Account</button>
     </div>
@@ -101,7 +94,6 @@
             const name = document.getElementById('regName').value.trim();
             const email = document.getElementById('regEmail').value.trim();
             const password = document.getElementById('regPass').value;
-            const role = document.getElementById('regRole').value;
 
             if (!name || !email || !password) {
                 return alert('Please fill all registration fields.');
@@ -111,13 +103,13 @@
                 const res = await fetch(`${API_URL}/auth/register`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, email, password, role })
+                    body: JSON.stringify({ name, email, password })
                 });
 
                 const data = await res.json();
 
                 if (res.ok) {
-                    alert(`Registration Successful as ${role.toUpperCase()}! Please login with your credentials.`);
+                    alert('Registration Successful! Please login with your credentials.');
                     document.getElementById('regName').value = '';
                     document.getElementById('regEmail').value = '';
                     document.getElementById('regPass').value = '';
