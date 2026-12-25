@@ -22,7 +22,7 @@ const app = express();
 
 // ---------------- Middleware ----------------
 
-app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
+app.use(express.json());
 app.use(cors());
 
 // Images folder
@@ -204,8 +204,6 @@ const userSchema = new mongoose.Schema({
 
 const productSchema = new mongoose.Schema({
 
-    vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
-
     title: {
         type: String,
         required: true
@@ -237,11 +235,6 @@ const productSchema = new mongoose.Schema({
 // ---------------- Order Model ----------------
 
 const orderSchema = new mongoose.Schema({
-
-    discountPercent: Number,
-    vendorIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' }],
-    payableAmount: Number,
-    vendorSplits: [{ vendorId: mongoose.Schema.Types.ObjectId, gross: Number, commission: Number, net: Number }],
 
     userId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -865,11 +858,6 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
 
         });
 
-        const priced = await app.locals.quote(order, req.body.couponCode);
-        if (req.body.couponCode && !priced) {
-            return res.status(400).json({ message: 'Invalid or expired coupon.' });
-        }
-
         await order.save();
 
         res.status(201).json(order);
@@ -1324,8 +1312,6 @@ app.post(
 // ============================================================
 //                     HEALTH CHECK
 // ============================================================
-
-require('../lib/features')(app, { mongoose, User, Product, Order, authenticateToken, JWT_SECRET });
 
 app.get('/', (req, res) => {
 
