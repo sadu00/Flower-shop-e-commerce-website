@@ -4,13 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flora & Fleur | Premium Floral Atelier</title>
-    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-    
     <style>
         body { font-family: 'Poppins', sans-serif; background: #faf8f5; color: #333; }
         .custom-navbar { background: linear-gradient(135deg, #6b2d39 0%, #8b3a4a 100%); box-shadow: 0 4px 15px rgba(0,0,0,.08); }
@@ -26,8 +23,6 @@
     </style>
 </head>
 <body>
-
-    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container">
             <a class="navbar-brand brand-title" href="index.html">🌸 Flora & Fleur</a>
@@ -42,7 +37,6 @@
         </div>
     </nav>
 
-    <!-- Hero Banner -->
     <div class="container mt-4 mb-4">
         <div class="hero-banner py-5 px-3 text-center shadow-sm">
             <h1 class="stylish-heading display-5 mb-2">Fresh Flowers Delivered to Your Doorstep</h1>
@@ -50,7 +44,6 @@
         </div>
     </div>
 
-    <!-- Product Filter Section -->
     <div class="container mb-5">
         <div class="card p-3 shadow-sm mb-4 border-0 rounded-4 bg-white">
             <div class="row g-2">
@@ -88,14 +81,11 @@
             <p class="stylish-subheading text-muted fs-6">Handpicked fresh blooms thoughtfully arranged for every special moment</p>
         </div>
 
-        <!-- Product Grid -->
         <div class="row" id="productGrid"></div>
     </div>
 
-    <!-- Floating Live Chat Button -->
     <button class="chat-fab" onclick="openChat()">💬</button>
 
-    <!-- Cart Modal -->
     <div class="modal fade" id="cartModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content rounded-4">
@@ -118,18 +108,17 @@
                     </table>
                     <h4 class="text-end text-danger mt-3">Grand Total: ৳<span id="cartTotal">0</span></h4>
                     <hr class="my-4">
-                    
                     <h5 class="mb-3 stylish-heading text-primary">Delivery & Payment Info</h5>
                     <form id="checkoutForm" onsubmit="placeOrder(event)">
                         <input type="text" id="deliveryAddress" class="form-control rounded-3 mb-2" placeholder="Delivery Address (e.g. House #10, Road #5, Dhaka)" required>
                         <input type="text" id="phone" class="form-control rounded-3 mb-2" placeholder="Contact Phone Number" required>
                         <input type="text" id="couponCode" class="form-control mb-2" placeholder="Coupon code (optional)">
-<select id="paymentMethod" class="form-select rounded-3 mb-3" required onchange="togglePaymentInput()">
+                        <select id="paymentMethod" class="form-select rounded-3 mb-3" required onchange="togglePaymentInput()">
                             <option value="bKash">bKash (Demo)</option>
                             <option value="Nagad">Nagad (Demo)</option>
                             <option value="Card">Credit/Debit Card (Demo)</option>
                             <option value="Stripe">Pay Online (Stripe Test)</option>
-<option value="COD">Cash on Delivery</option>
+                            <option value="COD">Cash on Delivery</option>
                         </select>
                         <div id="demoPaymentBox" class="alert alert-info p-2 mb-3 rounded-3">
                             <small id="paymentInstruction">Enter your bKash Transaction ID / Account Number below (Simulated):</small>
@@ -142,13 +131,12 @@
         </div>
     </div>
 
-    <!-- Live Chat Modal -->
     <div class="modal fade" id="chatModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-end">
             <div class="modal-content rounded-4">
                 <div class="modal-header">
                     <h5 class="modal-title stylish-heading">💬 Chat with Admin</h5>
-                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div id="chatMessages" style="height:320px; overflow:auto; background:#faf8f5; padding:12px; border-radius:12px"></div>
@@ -161,13 +149,12 @@
         </div>
     </div>
 
-    <!-- User Profile Modal -->
     <div class="modal fade" id="profileModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content rounded-4">
                 <div class="modal-header">
                     <h5 class="modal-title stylish-heading">👤 My Profile</h5>
-                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="profileForm" onsubmit="updateProfile(event)">
@@ -190,13 +177,12 @@
         </div>
     </div>
 
-    <!-- Order History Modal -->
     <div class="modal fade" id="ordersModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content rounded-4">
                 <div class="modal-header">
                     <h5 class="modal-title stylish-heading">📦 My Order History</h5>
-                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div id="ordersList">
@@ -207,10 +193,7 @@
         </div>
     </div>
 
-    <!-- Bootstrap Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- Client-Side JavaScript Logic -->
     <script>
         const API_URL = "https://flower-shop-e-commerce-website-nu.vercel.app/api";
         let products = [];
@@ -218,7 +201,6 @@
         let chatInterval = null;
         const token = () => localStorage.getItem('token');
 
-        // Check user session & update navbar dynamically
         function checkAuth() {
             const t = token(), role = localStorage.getItem('role'), nav = document.getElementById('navAuth');
             if (t) {
@@ -239,21 +221,17 @@
             location.reload();
         }
 
-        // Fetch Product List from Backend (UPDATED LOGIC)
         async function fetchProducts() {
             try {
                 const res = await fetch(`${API_URL}/products`);
                 if (!res.ok) throw new Error('Failed to fetch products');
-                
                 const data = await res.json();
-                
-                // ডাটা অ্যারে নিশ্চিত হয়ে products গ্লোবাল ভেরিয়েবলে রাখবে এবং render-এ পাঠাবে
                 products = Array.isArray(data) ? data : (data.products || []);
                 renderProducts(products);
             } catch (err) {
                 console.error('Error loading products:', err);
                 products = [];
-                renderProducts([]); // খালি অ্যারে পাঠিয়ে পেজ ক্র্যাশ প্রতিরোধ করবে
+                renderProducts([]);
             }
         }
 
@@ -270,7 +248,6 @@
             }
         }
 
-        // Render Product Cards (UPDATED LOGIC)
         async function renderProducts(list) {
             const container = document.getElementById('productGrid');
             if (!container) return;
@@ -280,33 +257,46 @@
                 return;
             }
 
-            container.innerHTML = list.map(product => `
-                <div class="col-md-4 mb-4">
-                    <div class="card flower-card h-100 bg-white shadow-sm border-0">
-                        <div style="height:320px; background:#FAF9F6" class="d-flex align-items-center justify-content-center p-2">
-                            <img src="${product.imageUrl || product.image}" class="w-100 h-100" style="object-fit:contain; border-radius:10px" onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500'">
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title stylish-heading fs-5">${product.title || product.name}</h5>
-                            <p class="card-text text-muted small">${product.description || ''}</p>
-                            <div id="rating-${product._id}" class="small text-warning mb-2">Loading ratings...</div>
-                            <div class="mt-auto d-flex justify-content-between align-items-center">
-                                <span class="fs-5 fw-bold" style="color:#8b3a4a">৳${product.price}</span>
-                                <div>
-                                    <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" onclick="showReviews('${product._id}','${safe(product.title || product.name)}')">Reviews</button>
-                                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="addToCart('${product._id}','${safe(product.title || product.name)}',${product.price})">Add to Cart</button>
+            container.innerHTML = list.map(product => {
+                const stock = Number(product.stock ?? 0);
+                const isOut = stock <= 0;
+                const stockBadge = isOut
+                    ? `<span class="badge bg-secondary mb-2">Out of Stock</span>`
+                    : `<span class="badge bg-success-subtle text-success border border-success-subtle mb-2">In Stock: ${stock}</span>`;
+
+                return `
+                    <div class="col-md-4 mb-4">
+                        <div class="card flower-card h-100 bg-white shadow-sm border-0">
+                            <div style="height:320px; background:#FAF9F6" class="d-flex align-items-center justify-content-center p-2">
+                                <img src="${product.imageUrl || product.image}" class="w-100 h-100" style="object-fit:contain; border-radius:10px" onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500'">
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title stylish-heading fs-5">${product.title || product.name}</h5>
+                                <p class="card-text text-muted small">${product.description || ''}</p>
+                                <div id="rating-${product._id}" class="small text-warning mb-1">Loading ratings...</div>
+                                <div>${stockBadge}</div>
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <span class="fs-5 fw-bold" style="color:#8b3a4a">৳${product.price}</span>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill me-1" onclick="showReviews('${product._id}','${safe(product.title || product.name)}')">Reviews</button>
+                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" ${isOut ? 'disabled' : ''} onclick="addToCart('${product._id}','${safe(product.title || product.name)}',${product.price},${stock})">${isOut ? 'Out of Stock' : 'Add to Cart'}</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             for (const p of list) {
                 if (p._id) {
                     const data = await getReviewStats(p._id);
                     const el = document.getElementById('rating-' + p._id);
-                    if (el) el.innerHTML = data.stats && data.stats.count ? `${renderStars(data.stats.average)} <span class="text-muted">${data.stats.average} (${data.stats.count})</span>` : 'No reviews yet';
+                    if (el) {
+                        el.innerHTML = data.stats && data.stats.count
+                            ? `${renderStars(data.stats.average)} <span class="text-muted">${data.stats.average} (${data.stats.count})</span>`
+                            : 'No reviews yet';
+                    }
                 }
             }
         }
@@ -315,7 +305,6 @@
             return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/`/g, '\\`');
         }
 
-        // Search & Filter Operations
         function filterProducts() {
             const search = document.getElementById('searchInput').value.toLowerCase();
             const category = document.getElementById('categoryFilter').value;
@@ -337,10 +326,23 @@
             renderProducts(products);
         }
 
-        // Cart Management
-        function addToCart(id, title, price) {
+        function addToCart(id, title, price, stock = Infinity) {
+            const maxStock = Number(stock);
+            if (maxStock <= 0) {
+                alert(`"${title}" is out of stock.`);
+                return;
+            }
             const item = cart.find(i => i.id === id);
-            item ? item.qty++ : cart.push({ id, title, price, qty: 1 });
+            if (item) {
+                item.stock = maxStock;
+                if (item.qty + 1 > maxStock) {
+                    alert(`Only ${maxStock} left in stock for "${title}".`);
+                    return;
+                }
+                item.qty++;
+            } else {
+                cart.push({ id, title, price, qty: 1, stock: maxStock });
+            }
             saveCart();
             alert(`"${title}" added to cart!`);
         }
@@ -348,8 +350,15 @@
         function updateQty(id, qty) {
             const item = cart.find(i => i.id === id);
             if (item) {
-                item.qty = Number(qty);
-                if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+                const nextQty = Number(qty);
+                if (nextQty <= 0) {
+                    cart = cart.filter(i => i.id !== id);
+                } else if (item.stock !== undefined && nextQty > Number(item.stock)) {
+                    alert(`Only ${item.stock} left in stock for "${item.title}".`);
+                    item.qty = Number(item.stock);
+                } else {
+                    item.qty = nextQty;
+                }
             }
             saveCart();
         }
@@ -374,14 +383,15 @@
             let total = 0;
 
             document.getElementById('cartItems').innerHTML = cart.length ? cart.map(i => {
-                let itemTotal = i.price * i.qty;
+                const itemTotal = i.price * i.qty;
                 total += itemTotal;
+                const maxAttr = i.stock !== undefined ? `max="${i.stock}"` : '';
                 return `
                     <tr>
                         <td>${i.title}</td>
                         <td>৳${i.price}</td>
                         <td style="width:100px">
-                            <input type="number" min="1" value="${i.qty}" class="form-control form-control-sm" onchange="updateQty('${i.id}',this.value)">
+                            <input type="number" min="1" ${maxAttr} value="${i.qty}" class="form-control form-control-sm" onchange="updateQty('${i.id}',this.value)">
                         </td>
                         <td>৳${itemTotal}</td>
                         <td><button class="btn btn-sm btn-outline-danger rounded-circle" onclick="removeFromCart('${i.id}')">✕</button></td>
@@ -408,7 +418,6 @@
             }
         }
 
-        // Order Placement
         async function placeOrder(e) {
             e.preventDefault();
             if (!token()) {
@@ -443,10 +452,15 @@
                 const resData = await res.json();
 
                 if (res.ok) {
-                    if (data.paymentMethod === 'Stripe') { cart = []; saveCart(); return payOnline(resData._id); }
+                    if (data.paymentMethod === 'Stripe' && typeof payOnline === 'function') {
+                        cart = [];
+                        saveCart();
+                        return payOnline(resData._id);
+                    }
                     alert('🎉 Payment Simulated Successfully! Order Placed.');
                     cart = [];
                     saveCart();
+                    fetchProducts();
                     bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
                     openOrdersModal();
                 } else {
@@ -457,7 +471,6 @@
             }
         }
 
-        // Review System
         async function showReviews(id, title) {
             const res = await fetch(`${API_URL}/reviews/product/${id}`);
             const data = await res.json();
@@ -469,7 +482,7 @@
                         <div class="modal-content rounded-4">
                             <div class="modal-header">
                                 <h5 class="stylish-heading">${title} - Reviews</h5>
-                                <button class="btn-close" data-bs-dismiss="modal"></button>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                             </div>
                             <div class="modal-body">
                                 ${data.reviews && data.reviews.length ? data.reviews.map(x => `
@@ -516,24 +529,18 @@
             if (res.ok) location.reload();
         }
 
-        // Live Admin Chat Functionality
         function openChat() {
             if (!token()) {
                 alert('Please login first.');
                 location.href = 'login.html';
                 return;
             }
-            
             loadChat();
-            
             if (!chatInterval) {
                 chatInterval = setInterval(loadChat, 3000);
             }
-
             const chatModalEl = document.getElementById('chatModal');
-            const chatModal = new bootstrap.Modal(chatModalEl);
-            chatModal.show();
-
+            new bootstrap.Modal(chatModalEl).show();
             chatModalEl.addEventListener('hidden.bs.modal', function () {
                 clearInterval(chatInterval);
                 chatInterval = null;
@@ -545,12 +552,9 @@
                 const res = await fetch(`${API_URL}/messages`, {
                     headers: { 'Authorization': `Bearer ${token()}` }
                 });
-
                 if (!res.ok) return;
-
                 const msgs = await res.json();
                 const container = document.getElementById('chatMessages');
-
                 container.innerHTML = msgs.map(m => `
                     <div class="mb-2 ${m.isAdmin ? 'text-start' : 'text-end'}">
                         <span class="d-inline-block p-2 rounded-3 ${m.isAdmin ? 'bg-white text-dark border' : 'text-white'}" 
@@ -562,7 +566,6 @@
                         </span>
                     </div>
                 `).join('');
-
                 container.scrollTop = container.scrollHeight;
             } catch (err) {
                 console.error('Chat load error:', err);
@@ -573,7 +576,6 @@
             const input = document.getElementById('chatInput');
             const text = input.value.trim();
             if (!text) return;
-
             try {
                 const res = await fetch(`${API_URL}/messages/send`, {
                     method: 'POST',
@@ -583,7 +585,6 @@
                     },
                     body: JSON.stringify({ text })
                 });
-
                 if (res.ok) {
                     input.value = '';
                     loadChat();
@@ -593,7 +594,6 @@
             }
         }
 
-        // Profile Logic
         async function openProfileModal() {
             if (!token()) return alert('Please login first.');
             try {
@@ -604,7 +604,6 @@
                 document.getElementById('profName').value = user.name || localStorage.getItem('userName') || '';
                 document.getElementById('profPhone').value = user.phone || '';
                 document.getElementById('profAddress').value = user.address || '';
-                
                 new bootstrap.Modal(document.getElementById('profileModal')).show();
             } catch (err) {
                 alert('Failed to load profile details.');
@@ -618,7 +617,6 @@
                 phone: document.getElementById('profPhone').value,
                 address: document.getElementById('profAddress').value
             };
-
             try {
                 const res = await fetch(`${API_URL}/users/profile`, {
                     method: 'PUT',
@@ -641,12 +639,10 @@
             }
         }
 
-        // Orders Logic
         async function openOrdersModal() {
             if (!token()) return alert('Please login first.');
             const modal = new bootstrap.Modal(document.getElementById('ordersModal'));
             modal.show();
-
             const container = document.getElementById('ordersList');
             container.innerHTML = '<p class="text-center text-muted">Loading your orders...</p>';
 
@@ -655,48 +651,34 @@
                     headers: { 'Authorization': `Bearer ${token()}` }
                 });
                 const orders = await res.json();
-
                 if (!res.ok || !orders.length) {
                     container.innerHTML = '<p class="text-center text-muted">No order history found.</p>';
                     return;
                 }
-
-                container.innerHTML = orders.map(o => `
-                    <div class="card mb-3 border-0 shadow-sm rounded-3">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h6 class="fw-bold mb-0">Order #${o._id.slice(-6).toUpperCase()}</h6>
-                                <span class="badge bg-${o.status === 'Delivered' ? 'success' : o.status === 'Cancelled' ? 'danger' : 'warning'}">
-                                    ${o.status || 'Pending'}
-                                </span>
-                            </div>
-                            <p class="small text-muted mb-1">Date: ${new Date(o.createdAt).toLocaleDateString()}</p>
-                            <p class="small text-muted mb-2">Payment: ${o.paymentMethod} (${o.paymentInfo})</p>
-                            <ul class="list-group list-group-flush mb-2">
-                                ${o.items.map(item => `
-                                    <li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-center bg-transparent border-0 small">
-                                        <span>${item.title} × ${item.qty}</span>
-                                        <span>৳${item.price * item.qty}</span>
-                                    </li>
-                                `).join('')}
-                            </ul>
-                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                                <span class="fw-bold small">Total Amount</span>
-                                <span class="fw-bold text-danger">৳${o.totalAmount}</span>
+                container.innerHTML = orders.map(o => {
+                    const badgeClass = o.status === 'Delivered' ? 'success' : o.status === 'Cancelled' ? 'danger' : 'warning';
+                    return `
+                        <div class="card mb-3 border-0 shadow-sm rounded-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Order #${String(o._id || '').slice(-6).toUpperCase()}</h6>
+                                    <span class="badge bg-${badgeClass}">${o.status || 'Pending'}</span>
+                                </div>
+                                <p class="small text-muted mb-1">Address: ${o.address || 'N/A'}</p>
+                                <div class="fw-bold" style="color:#8b3a4a">Total: ৳${o.totalAmount || 0}</div>
                             </div>
                         </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             } catch (err) {
-                container.innerHTML = '<p class="text-center text-danger">Failed to load order history.</p>';
+                container.innerHTML = '<p class="text-center text-danger">Failed to load orders.</p>';
             }
         }
 
-        // Initial Setup
         checkAuth();
-        fetchProducts();
+        togglePaymentInput();
         updateCartUI();
+        fetchProducts();
     </script>
-<script src="features.js"></script>
 </body>
 </html>
