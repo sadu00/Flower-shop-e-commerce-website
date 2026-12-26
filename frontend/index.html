@@ -4,13 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flora & Fleur | Premium Floral Atelier</title>
-    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-    
     <style>
         body { font-family: 'Poppins', sans-serif; background: #faf8f5; color: #333; }
         .custom-navbar { background: linear-gradient(135deg, #6b2d39 0%, #8b3a4a 100%); box-shadow: 0 4px 15px rgba(0,0,0,.08); }
@@ -26,8 +23,6 @@
     </style>
 </head>
 <body>
-
-    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container">
             <a class="navbar-brand brand-title" href="index.html">🌸 Flora & Fleur</a>
@@ -42,7 +37,6 @@
         </div>
     </nav>
 
-    <!-- Hero Banner -->
     <div class="container mt-4 mb-4">
         <div class="hero-banner py-5 px-3 text-center shadow-sm">
             <h1 class="stylish-heading display-5 mb-2">Fresh Flowers Delivered to Your Doorstep</h1>
@@ -50,15 +44,14 @@
         </div>
     </div>
 
-    <!-- Product Filter Section -->
     <div class="container mb-5">
         <div class="card p-3 shadow-sm mb-4 border-0 rounded-4 bg-white">
             <div class="row g-2">
                 <div class="col-md-4">
-                    <input type="text" id="searchInput" class="form-control rounded-3" placeholder="Search by flower name..." oninput="filterProducts()">
+                    <input type="text" id="searchInput" class="form-control rounded-3" placeholder="Search by flower name..." oninput="onFilterChange()">
                 </div>
                 <div class="col-md-3">
-                    <select id="categoryFilter" class="form-select rounded-3" onchange="filterProducts()">
+                    <select id="categoryFilter" class="form-select rounded-3" onchange="onFilterChange()">
                         <option value="">All Categories / Occasions</option>
                         <option value="Love">Love & Romance</option>
                         <option value="Birthday">Birthday</option>
@@ -70,7 +63,7 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <select id="priceFilter" class="form-select rounded-3" onchange="filterProducts()">
+                    <select id="priceFilter" class="form-select rounded-3" onchange="applyPriceAndRender()">
                         <option value="">All Price Ranges</option>
                         <option value="1500">Under ৳1500</option>
                         <option value="2500">Under ৳2500</option>
@@ -83,19 +76,25 @@
             </div>
         </div>
 
-        <div class="mb-4">
-            <h3 class="stylish-heading mb-1">🌿 Our Floral Collections</h3>
-            <p class="stylish-subheading text-muted fs-6">Handpicked fresh blooms thoughtfully arranged for every special moment</p>
+        <div class="mb-4 d-flex justify-content-between align-items-end flex-wrap gap-2">
+            <div>
+                <h3 class="stylish-heading mb-1">🌿 Our Floral Collections</h3>
+                <p class="stylish-subheading text-muted fs-6 mb-0">Handpicked fresh blooms thoughtfully arranged for every special moment</p>
+            </div>
+            <small id="paginationMeta" class="text-muted"></small>
         </div>
 
-        <!-- Product Grid -->
         <div class="row" id="productGrid"></div>
+
+        <div class="d-flex justify-content-center align-items-center gap-3 mt-4" id="paginationControls">
+            <button class="btn btn-outline-secondary rounded-pill px-4" id="prevPageBtn" onclick="changePage(-1)">← Previous</button>
+            <span class="fw-medium" id="pageIndicator">Page 1</span>
+            <button class="btn btn-outline-secondary rounded-pill px-4" id="nextPageBtn" onclick="changePage(1)">Next →</button>
+        </div>
     </div>
 
-    <!-- Floating Live Chat Button -->
     <button class="chat-fab" onclick="openChat()">💬</button>
 
-    <!-- Cart Modal -->
     <div class="modal fade" id="cartModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content rounded-4">
@@ -118,7 +117,6 @@
                     </table>
                     <h4 class="text-end text-danger mt-3">Grand Total: ৳<span id="cartTotal">0</span></h4>
                     <hr class="my-4">
-                    
                     <h5 class="mb-3 stylish-heading text-primary">Delivery & Payment Info</h5>
                     <form id="checkoutForm" onsubmit="placeOrder(event)">
                         <input type="text" id="deliveryAddress" class="form-control rounded-3 mb-2" placeholder="Delivery Address (e.g. House #10, Road #5, Dhaka)" required>
@@ -142,7 +140,6 @@
         </div>
     </div>
 
-    <!-- Live Chat Modal -->
     <div class="modal fade" id="chatModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-end">
             <div class="modal-content rounded-4">
@@ -161,7 +158,6 @@
         </div>
     </div>
 
-    <!-- User Profile Modal -->
     <div class="modal fade" id="profileModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content rounded-4">
@@ -172,15 +168,15 @@
                 <div class="modal-body">
                     <form id="profileForm" onsubmit="updateProfile(event)">
                         <div class="mb-3">
-                            <label class="form-label font-weight-bold">Full Name</label>
+                            <label class="form-label fw-medium">Full Name</label>
                             <input type="text" id="profName" class="form-control rounded-3" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label font-weight-bold">Phone Number</label>
+                            <label class="form-label fw-medium">Phone Number</label>
                             <input type="text" id="profPhone" class="form-control rounded-3" placeholder="Enter your phone number">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label font-weight-bold">Delivery Address</label>
+                            <label class="form-label fw-medium">Delivery Address</label>
                             <textarea id="profAddress" class="form-control rounded-3" rows="3" placeholder="Enter default delivery address"></textarea>
                         </div>
                         <button type="submit" class="btn btn-aesthetic-danger w-100 rounded-3">Save Profile Updates</button>
@@ -190,7 +186,6 @@
         </div>
     </div>
 
-    <!-- Order History Modal -->
     <div class="modal fade" id="ordersModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content rounded-4">
@@ -207,13 +202,16 @@
         </div>
     </div>
 
-    <!-- Bootstrap Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- Client-Side JavaScript Logic -->
     <script>
         const API_URL = "https://flower-shop-e-commerce-website-nu.vercel.app/api";
+        const PAGE_LIMIT = 6;
+
         let products = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalCount = 0;
+        let filterTimer = null;
         let cart = JSON.parse(localStorage.getItem('cart')) || [];
         let chatSource = null;
         const seenIndexMsgIds = new Set();
@@ -243,18 +241,70 @@
             location.reload();
         }
 
-        async function fetchProducts() {
+        async function fetchProducts(page = 1) {
+            currentPage = Math.max(1, Number(page) || 1);
+            const search = document.getElementById('searchInput').value.trim();
+            const category = document.getElementById('categoryFilter').value;
+
+            const params = new URLSearchParams({
+                page: String(currentPage),
+                limit: String(PAGE_LIMIT)
+            });
+            if (search) params.set('search', search);
+            if (category) params.set('category', category);
+
             try {
-                const res = await fetch(`${API_URL}/products`);
+                const res = await fetch(`${API_URL}/products?${params.toString()}`);
                 if (!res.ok) throw new Error('Failed to fetch products');
                 const data = await res.json();
                 products = Array.isArray(data) ? data : (data.products || []);
-                renderProducts(products);
+
+                const headerTotal = Number(res.headers.get('X-Total-Count'));
+                const headerPages = Number(res.headers.get('X-Total-Pages'));
+                totalCount = Number.isFinite(headerTotal) && headerTotal > 0 ? headerTotal : products.length;
+                totalPages = Number.isFinite(headerPages) && headerPages > 0 ? headerPages : 1;
+
+                applyPriceAndRender();
+                updatePaginationUI();
             } catch (err) {
                 console.error('Error loading products:', err);
                 products = [];
+                totalCount = 0;
+                totalPages = 1;
                 renderProducts([]);
+                updatePaginationUI();
             }
+        }
+
+        function updatePaginationUI() {
+            document.getElementById('pageIndicator').textContent = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('paginationMeta').textContent = totalCount ? `Total: ${totalCount} items` : '';
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+        }
+
+        function changePage(delta) {
+            const next = currentPage + delta;
+            if (next < 1 || next > totalPages) return;
+            fetchProducts(next);
+        }
+
+        function onFilterChange() {
+            clearTimeout(filterTimer);
+            filterTimer = setTimeout(() => fetchProducts(1), 250);
+        }
+
+        function applyPriceAndRender() {
+            const maxPrice = Number(document.getElementById('priceFilter').value);
+            const filtered = maxPrice ? products.filter(p => Number(p.price) <= maxPrice) : products;
+            renderProducts(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('priceFilter').value = '';
+            fetchProducts(1);
         }
 
         function renderStars(n) {
@@ -325,27 +375,6 @@
 
         function safe(s) {
             return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/`/g, '\\`');
-        }
-
-        function filterProducts() {
-            const search = document.getElementById('searchInput').value.toLowerCase();
-            const category = document.getElementById('categoryFilter').value;
-            const maxPrice = Number(document.getElementById('priceFilter').value);
-
-            renderProducts(products.filter(p => {
-                const title = (p.title || p.name || '').toLowerCase();
-                const desc = (p.description || '').toLowerCase();
-                return (title.includes(search) || desc.includes(search)) &&
-                       (!category || p.category === category) &&
-                       (!maxPrice || p.price <= maxPrice);
-            }));
-        }
-
-        function resetFilters() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('categoryFilter').value = '';
-            document.getElementById('priceFilter').value = '';
-            renderProducts(products);
         }
 
         function addToCart(id, title, price, stock = Infinity) {
@@ -482,7 +511,7 @@
                     alert('🎉 Payment Simulated Successfully! Order Placed.');
                     cart = [];
                     saveCart();
-                    fetchProducts();
+                    fetchProducts(currentPage);
                     bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
                     openOrdersModal();
                 } else {
@@ -593,9 +622,7 @@
                     console.error('SSE parse error:', err);
                 }
             });
-            chatSource.onerror = () => {
-                // Browser auto-reconnects EventSource
-            };
+            chatSource.onerror = () => {};
         }
 
         function openChat() {
@@ -667,23 +694,19 @@
                 const res = await fetch(`${API_URL}/users/profile`, {
                     headers: { 'Authorization': `Bearer ${token()}` }
                 });
+                if (!res.ok) return alert('Failed to load profile.');
                 const user = await res.json();
-                document.getElementById('profName').value = user.name || localStorage.getItem('userName') || '';
+                document.getElementById('profName').value = user.name || '';
                 document.getElementById('profPhone').value = user.phone || '';
                 document.getElementById('profAddress').value = user.address || '';
                 new bootstrap.Modal(document.getElementById('profileModal')).show();
             } catch (err) {
-                alert('Failed to load profile details.');
+                alert('Server error loading profile.');
             }
         }
 
         async function updateProfile(e) {
             e.preventDefault();
-            const updatedData = {
-                name: document.getElementById('profName').value,
-                phone: document.getElementById('profPhone').value,
-                address: document.getElementById('profAddress').value
-            };
             try {
                 const res = await fetch(`${API_URL}/users/profile`, {
                     method: 'PUT',
@@ -691,18 +714,21 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token()}`
                     },
-                    body: JSON.stringify(updatedData)
+                    body: JSON.stringify({
+                        name: document.getElementById('profName').value,
+                        phone: document.getElementById('profPhone').value,
+                        address: document.getElementById('profAddress').value
+                    })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert('✨ Profile updated successfully!');
-                    localStorage.setItem('userName', updatedData.name);
+                    alert('Profile updated!');
                     bootstrap.Modal.getInstance(document.getElementById('profileModal')).hide();
                 } else {
                     alert(data.message || 'Update failed.');
                 }
             } catch (err) {
-                alert('Server error while updating profile.');
+                alert('Server error updating profile.');
             }
         }
 
@@ -718,20 +744,18 @@
                 });
                 const orders = await res.json();
                 if (!Array.isArray(orders) || orders.length === 0) {
-                    listEl.innerHTML = '<p class="text-center text-muted">No orders found yet.</p>';
+                    listEl.innerHTML = '<p class="text-center text-muted">You have no orders yet.</p>';
                     return;
                 }
                 listEl.innerHTML = orders.map(o => `
                     <div class="border rounded-3 p-3 mb-3 bg-light">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <strong>Order #${String(o._id).slice(-6)}</strong>
+                        <div class="d-flex justify-content-between">
+                            <b>Order #${String(o._id).slice(-6)}</b>
                             <span class="badge bg-secondary">${o.status || 'Pending'}</span>
                         </div>
-                        <small class="text-muted d-block mb-2">${new Date(o.createdAt).toLocaleString()}</small>
-                        <div class="small mb-1">
-                            ${(o.items || []).map(i => `${i.title} × ${i.qty}`).join(', ')}
-                        </div>
-                        <div class="fw-bold" style="color:#8b3a4a">Total: ৳${o.totalAmount}</div>
+                        <small class="text-muted">${new Date(o.createdAt).toLocaleString()}</small>
+                        <div class="mt-2 small">${(o.items || []).map(i => `${i.title} (x${i.qty})`).join(', ')}</div>
+                        <div class="mt-1 fw-bold text-danger">Total: ৳${o.totalAmount}</div>
                     </div>
                 `).join('');
             } catch (err) {
@@ -744,9 +768,9 @@
         });
 
         checkAuth();
-        fetchProducts();
-        updateCartUI();
         togglePaymentInput();
+        updateCartUI();
+        fetchProducts(1);
     </script>
 </body>
 </html>
