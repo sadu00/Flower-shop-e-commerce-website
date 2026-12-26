@@ -49,6 +49,7 @@
                     <div class="col-md-3">
                         <label class="form-label fw-medium">Price (৳)</label>
                         <input type="number" id="pPrice" class="form-control rounded-3" placeholder="1800" required>
+                                <input type="number" id="pStock" class="form-control mt-2" placeholder="Stock Quantity" min="0" value="10" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label fw-medium">Category / Occasion</label>
@@ -139,11 +140,12 @@
                             <th>Title</th>
                             <th>Category</th>
                             <th>Price</th>
+                                    <th>Stock</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="productsTableBody">
-                        <tr><td colspan="5" class="text-center text-muted py-4">Loading products...</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">Loading products...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -170,6 +172,7 @@
                             <div class="col-md-3">
                                 <label class="form-label fw-medium">Price (৳)</label>
                                 <input type="number" id="editPPrice" class="form-control rounded-3" required>
+                            <div class="mb-3"><label class="form-label">Stock</label><input type="number" id="editPStock" class="form-control" min="0" required></div>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-medium">Category</label>
@@ -223,6 +226,7 @@
             const productData = {
                 title: document.getElementById('pTitle').value,
                 price: Number(document.getElementById('pPrice').value),
+                stock: Number(document.getElementById('pStock').value ?? 0),
                 category: document.getElementById('pCategory').value,
                 imageUrl: document.getElementById('pImageUrl').value,
                 description: document.getElementById('pDescription').value
@@ -338,7 +342,7 @@
                 const tbody = document.getElementById('productsTableBody');
                 
                 if (!allProducts.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No products found in store. Add some above!</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No products found in store. Add some above!</td></tr>';
                     return;
                 }
 
@@ -348,6 +352,7 @@
                         <td><b>${p.title}</b></td>
                         <td><span class="badge bg-light text-dark border">${p.category}</span></td>
                         <td class="fw-bold" style="color:#8b3a4a">৳${p.price}</td>
+                        <td>${Number(p.stock ?? 0) <= 0 ? '<span class="badge bg-secondary">Out of Stock</span>' : '<span class="badge bg-success-subtle text-success border border-success-subtle">In Stock: ' + Number(p.stock ?? 0) + '</span>'}</td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditModal('${p._id}')">✏️ Edit</button>
                             <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${p._id}')">🗑️ Delete</button>
@@ -355,7 +360,7 @@
                     </tr>
                 `).join('');
             } catch (err) {
-                document.getElementById('productsTableBody').innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No products found or backend server is starting...</td></tr>';
+                document.getElementById('productsTableBody').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No products found or backend server is starting...</td></tr>';
             }
         }
 
@@ -367,6 +372,7 @@
             document.getElementById('editPId').value = p._id;
             document.getElementById('editPTitle').value = p.title;
             document.getElementById('editPPrice').value = p.price;
+            document.getElementById('editPStock').value = Number(p.stock ?? 0);
             document.getElementById('editPCategory').value = p.category;
             document.getElementById('editPImageUrl').value = p.imageUrl;
             document.getElementById('editPDescription').value = p.description || '';
@@ -381,6 +387,7 @@
             const updatedData = {
                 title: document.getElementById('editPTitle').value,
                 price: Number(document.getElementById('editPPrice').value),
+                stock: Number(document.getElementById('editPStock').value ?? 0),
                 category: document.getElementById('editPCategory').value,
                 imageUrl: document.getElementById('editPImageUrl').value,
                 description: document.getElementById('editPDescription').value
