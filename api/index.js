@@ -22,7 +22,7 @@ const app = express();
 
 // ---------------- Middleware ----------------
 
-app.use(express.json());
+app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(cors());
 
 // Images folder
@@ -44,119 +44,78 @@ const MONGO_URI =
 let dbConnectionPromise = null;
 
 async function connectDB() {
-
-    // Already connected
     if (mongoose.connection.readyState === 1) {
         return;
     }
 
-    // Connection already in progress
     if (!dbConnectionPromise) {
-
         dbConnectionPromise = mongoose.connect(MONGO_URI, {
             serverSelectionTimeoutMS: 10000,
             connectTimeoutMS: 10000
         });
-
     }
 
     try {
-
         await dbConnectionPromise;
-
         console.log('✅ MongoDB Connected Successfully!');
-
     } catch (error) {
-
         dbConnectionPromise = null;
-
-        console.error(
-            '❌ MongoDB Connection Error:',
-            error.message
-        );
-
+        console.error('❌ MongoDB Connection Error:', error.message);
         throw error;
     }
 }
-
 
 // ============================================================
 //              DATABASE CONNECTION MIDDLEWARE
 // ============================================================
 
 app.use(async (req, res, next) => {
-
     try {
-
         await connectDB();
-
         next();
-
     } catch (error) {
-
-        console.error(
-            '❌ Database connection failed:',
-            error.message
-        );
-
+        console.error('❌ Database connection failed:', error.message);
         res.status(500).json({
-
             message: 'MongoDB connection failed',
-
             error: error.message
-
         });
-
     }
-
 });
 
-
 // ============================================================
-// JWT Authentication Middleware
+//         JWT Authentication & Admin Role Middleware
 // ============================================================
 
 const authenticateToken = (req, res, next) => {
-
     const authHeader = req.headers['authorization'];
-
-    const token =
-        authHeader && authHeader.split(' ')[1];
+    const token = authHeader && authHeader.split(' ')[1];
 
     if (!token) {
-
         return res.status(401).json({
-
             message: 'Access Token Required'
-
         });
-
     }
 
-    jwt.verify(
-        token,
-        JWT_SECRET,
-        (err, user) => {
-
-            if (err) {
-
-                return res.status(403).json({
-
-                    message: 'Invalid or Expired Token'
-
-                });
-
-            }
-
-            req.user = user;
-
-            next();
-
+    jwt.verify(token, JWT_SECRET, (err, user) => {
+        if (err) {
+            return res.status(403).json({
+                message: 'Invalid or Expired Token'
+            });
         }
-    );
-
+        req.user = user;
+        next();
+    });
 };
 
+// ✅ Server-side Admin Role Check (Point 1)
+const requireAdmin = (req, res, next) => {
+    if (!req.user || req.user.role !== 'admin') {
+        return res.status(403).json({
+            message: 'Admin access required'
+        });
+    }
+    next();
+};
 
 // ============================================================
 //                       MONGODB MODELS
@@ -165,171 +124,135 @@ const authenticateToken = (req, res, next) => {
 // ---------------- User Model ----------------
 
 const userSchema = new mongoose.Schema({
-
     name: {
         type: String,
         required: true
     },
-
     email: {
         type: String,
         required: true,
         unique: true
     },
-
     password: {
         type: String,
         required: true
     },
-
     role: {
         type: String,
+        enum: ['customer', 'admin'],
         default: 'customer'
     },
-
     phone: {
         type: String,
         default: ''
     },
-
     address: {
         type: String,
         default: ''
     }
-
 });
-
 
 // ---------------- Product Model ----------------
 
 const productSchema = new mongoose.Schema({
-
+    vendorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
     title: {
         type: String,
         required: true
     },
-
     price: {
         type: Number,
         required: true
     },
-
     category: {
         type: String,
         required: true
     },
-
     imageUrl: {
         type: String,
         required: true
     },
-
     description: {
         type: String,
         default: ''
     },
-
+    // ✅ Point 3: Stock Tracking Field
     stock: {
         type: Number,
         default: 10,
         min: 0
     }
-
 });
-
 
 // ---------------- Order Model ----------------
 
 const orderSchema = new mongoose.Schema({
-
+    discountPercent: Number,
+    vendorIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' }],
+    payableAmount: Number,
+    vendorSplits: [{ vendorId: mongoose.Schema.Types.ObjectId, gross: Number, commission: Number, net: Number }],
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     },
-
     customerName: String,
-
     phone: String,
-
     address: String,
-
     items: Array,
-
     totalAmount: Number,
-
     paymentMethod: String,
-
     paymentInfo: String,
-
     status: {
         type: String,
         default: 'Pending'
     },
-
     createdAt: {
         type: Date,
         default: Date.now
     }
-
 });
-
 
 // ---------------- Message Model ----------------
 
 const messageSchema = new mongoose.Schema({
-
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     },
-
     senderName: String,
-
     text: String,
-
     isAdmin: {
         type: Boolean,
         default: false
     },
-
     createdAt: {
         type: Date,
         default: Date.now
     }
-
 });
-
 
 // ---------------- Review Model ----------------
 
 const reviewSchema = new mongoose.Schema({
-
     productId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Product'
     },
-
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
     },
-
     userName: String,
-
     rating: {
         type: Number,
         required: true
     },
-
     comment: String,
-
     createdAt: {
         type: Date,
         default: Date.now
     }
-
 });
-
 
 // ---------------- Create Models ----------------
 
@@ -339,486 +262,306 @@ const Order = mongoose.model('Order', orderSchema);
 const Message = mongoose.model('Message', messageSchema);
 const Review = mongoose.model('Review', reviewSchema);
 
-
 // ============================================================
 //                       AUTH ROUTES
 // ============================================================
 
-// ---------------- Register ----------------
+// ---------------- Register (Point 2 Fixed) ----------------
 
 app.post('/api/auth/register', async (req, res) => {
-
     try {
+        const { name, email, password } = req.body;
 
-        const {
-            name,
-            email,
-            password,
-            role
-        } = req.body;
-
-        const existingUser = await User.findOne({
-            email
-        });
-
-        if (existingUser) {
-
+        if (!name || !email || !password) {
             return res.status(400).json({
-
-                message: 'User already exists'
-
+                message: 'Name, email, and password are required'
             });
-
         }
 
-        const hashedPassword =
-            await bcrypt.hash(password, 10);
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({
+                message: 'User already exists'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = new User({
-
             name,
             email,
             password: hashedPassword,
-            role: role || 'customer'
-
+            role: 'customer'
         });
 
         await user.save();
 
         res.status(201).json({
-
             message: 'User registered successfully'
-
         });
-
     } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
-
 
 // ---------------- Login ----------------
 
 app.post('/api/auth/login', async (req, res) => {
-
     try {
+        const { email, password } = req.body;
 
-        const {
-            email,
-            password
-        } = req.body;
-
-        const user = await User.findOne({
-            email
-        });
-
+        const user = await User.findOne({ email });
         if (!user) {
-
             return res.status(400).json({
-
                 message: 'Invalid credentials'
-
             });
-
         }
 
-        const isMatch =
-            await bcrypt.compare(
-                password,
-                user.password
-            );
-
+        const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-
             return res.status(400).json({
-
                 message: 'Invalid credentials'
-
             });
-
         }
 
-        const token =
-            jwt.sign(
-
-                {
-                    id: user._id,
-                    role: user.role
-                },
-
-                JWT_SECRET,
-
-                {
-                    expiresIn: '1d'
-                }
-
-            );
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            JWT_SECRET,
+            {
+                expiresIn: '1d'
+            }
+        );
 
         res.json({
-
             token,
-
             user: {
-
                 id: user._id,
-
                 _id: user._id,
-
                 name: user.name,
-
                 email: user.email,
-
                 phone: user.phone || '',
-
                 address: user.address || '',
-
                 role: user.role
-
             }
-
         });
-
     } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
 
+// ============================================================
+//            ADMIN ROLE MANAGEMENT ROUTE (Point 2)
+// ============================================================
+
+app.patch(
+    '/api/admin/users/:id/role',
+    authenticateToken,
+    requireAdmin,
+    async (req, res) => {
+        try {
+            const { role } = req.body;
+            if (!['customer', 'admin'].includes(role)) {
+                return res.status(400).json({
+                    message: 'Invalid role. Must be customer or admin.'
+                });
+            }
+
+            const updatedUser = await User.findByIdAndUpdate(
+                req.params.id,
+                { role },
+                { new: true, select: '-password' }
+            );
+
+            if (!updatedUser) {
+                return res.status(404).json({
+                    message: 'User not found'
+                });
+            }
+
+            res.json({
+                message: 'User role updated successfully',
+                user: updatedUser
+            });
+        } catch (err) {
+            res.status(500).json({
+                message: err.message
+            });
+        }
+    }
+);
 
 // ============================================================
 //                       PROFILE ROUTES
 // ============================================================
 
-// ---------------- Get Profile ----------------
+app.get('/api/users/profile', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id || req.user._id;
+        const user = await User.findById(userId).select('-password');
 
-app.get(
-    '/api/users/profile',
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const userId =
-                req.user.id || req.user._id;
-
-            const user =
-                await User.findById(userId)
-                    .select('-password');
-
-            if (!user) {
-
-                return res.status(404).json({
-
-                    message: 'User not found'
-
-                });
-
-            }
-
-            res.json(user);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message: 'Error fetching profile'
-
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
             });
-
         }
 
+        res.json(user);
+    } catch (err) {
+        res.status(500).json({
+            message: 'Error fetching profile'
+        });
     }
-);
+});
 
+app.put('/api/users/profile', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id || req.user._id;
+        const user = await User.findById(userId);
 
-// ---------------- Update Profile ----------------
-
-app.put(
-    '/api/users/profile',
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const userId =
-                req.user.id || req.user._id;
-
-            const user =
-                await User.findById(userId);
-
-            if (!user) {
-
-                return res.status(404).json({
-
-                    message: 'User not found'
-
-                });
-
-            }
-
-            user.name =
-                req.body.name || user.name;
-
-            user.phone =
-                req.body.phone !== undefined
-                    ? req.body.phone
-                    : user.phone;
-
-            user.address =
-                req.body.address !== undefined
-                    ? req.body.address
-                    : user.address;
-
-            if (
-                req.body.password &&
-                req.body.password.trim() !== ''
-            ) {
-
-                user.password =
-                    await bcrypt.hash(
-                        req.body.password,
-                        10
-                    );
-
-            }
-
-            const updatedUser =
-                await user.save();
-
-            res.json({
-
-                message:
-                    'Profile updated successfully',
-
-                user: {
-
-                    _id: updatedUser._id,
-
-                    id: updatedUser._id,
-
-                    name: updatedUser.name,
-
-                    email: updatedUser.email,
-
-                    phone: updatedUser.phone,
-
-                    address: updatedUser.address,
-
-                    role: updatedUser.role
-
-                }
-
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
             });
-
-        } catch (error) {
-
-            res.status(500).json({
-
-                message: 'Error updating profile',
-
-                error: error.message
-
-            });
-
         }
 
-    }
-);
+        user.name = req.body.name || user.name;
+        user.phone = req.body.phone !== undefined ? req.body.phone : user.phone;
+        user.address = req.body.address !== undefined ? req.body.address : user.address;
 
+        if (req.body.password && req.body.password.trim() !== '') {
+            user.password = await bcrypt.hash(req.body.password, 10);
+        }
+
+        const updatedUser = await user.save();
+
+        res.json({
+            message: 'Profile updated successfully',
+            user: {
+                _id: updatedUser._id,
+                id: updatedUser._id,
+                name: updatedUser.name,
+                email: updatedUser.email,
+                phone: updatedUser.phone,
+                address: updatedUser.address,
+                role: updatedUser.role
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Error updating profile',
+            error: error.message
+        });
+    }
+});
 
 // ============================================================
 //                       PRODUCT ROUTES
 // ============================================================
 
-// ---------------- Get All Products ----------------
-
 app.get('/api/products', async (req, res) => {
-
     try {
-
-        const products =
-            await Product.find();
-
+        const products = await Product.find();
         res.json(products);
-
     } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
 
-
-// ---------------- Add Product ----------------
-
-app.post('/api/products', async (req, res) => {
-
+app.post('/api/products', authenticateToken, requireAdmin, async (req, res) => {
     try {
+        const stockValue = req.body.stock !== undefined ? Number(req.body.stock) : 10;
+        const safeStock = Number.isNaN(stockValue) ? 10 : Math.max(0, stockValue);
 
-        const product =
-            new Product(req.body);
-
+        const product = new Product({
+            ...req.body,
+            stock: safeStock
+        });
         await product.save();
-
         res.status(201).json(product);
-
     } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
 
-
-// ---------------- Update Product ----------------
-
-app.put('/api/products/:id', async (req, res) => {
-
+app.put('/api/products/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
+        const updateData = { ...req.body };
+        if (updateData.stock !== undefined) {
+            const stockValue = Number(updateData.stock);
+            if (Number.isNaN(stockValue) || stockValue < 0) {
+                return res.status(400).json({
+                    message: 'Stock must be a non-negative number.'
+                });
+            }
+            updateData.stock = stockValue;
+        }
 
-        const updatedProduct =
-            await Product.findByIdAndUpdate(
-
-                req.params.id,
-
-                req.body,
-
-                {
-                    new: true
-                }
-
-            );
-
-        res.json(updatedProduct);
-
-    } catch (err) {
-
-        res.status(500).json({
-
-            message: err.message
-
-        });
-
-    }
-
-});
-
-
-// ---------------- Delete Product ----------------
-
-app.delete('/api/products/:id', async (req, res) => {
-
-    try {
-
-        await Product.findByIdAndDelete(
-            req.params.id
+        const updatedProduct = await Product.findByIdAndUpdate(
+            req.params.id,
+            updateData,
+            { new: true, runValidators: true }
         );
-
-        res.json({
-
-            message: 'Product deleted'
-
-        });
-
+        res.json(updatedProduct);
     } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
 
+app.delete('/api/products/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await Product.findByIdAndDelete(req.params.id);
+        res.json({
+            message: 'Product deleted'
+        });
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
+    }
+});
 
 // ============================================================
 //                       ORDER ROUTES
 // ============================================================
 
-// ---------------- My Orders ----------------
-
-app.get(
-    '/api/orders/my-orders',
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const userId = req.user.id || req.user._id;
-
-            const orders = await Order.find({ userId })
-                .sort({ createdAt: -1 });
-
-            res.json(orders);
-
-        } catch (err) {
-
-            res.status(500).json({
-                message: 'Server error while fetching orders',
-                error: err.message
-            });
-
-        }
-
-    }
-);
-
-
-// ---------------- Get All Orders ----------------
-
-app.get('/api/orders', async (req, res) => {
-
+app.get('/api/orders/my-orders', authenticateToken, async (req, res) => {
     try {
-
-        const orders =
-            await Order.find()
-                .sort({
-
-                    createdAt: -1
-
-                });
-
+        const userId = req.user.id || req.user._id;
+        const orders = await Order.find({ userId }).sort({ createdAt: -1 });
         res.json(orders);
-
     } catch (err) {
-
         res.status(500).json({
-
-            message: err.message
-
+            message: 'Server error while fetching orders',
+            error: err.message
         });
-
     }
-
 });
 
+app.get('/api/orders', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const orders = await Order.find().sort({ createdAt: -1 });
+        res.json(orders);
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
+    }
+});
 
-// ---------------- Create Order ----------------
+// ---------------- Create Order (Atomic Stock Check + Rollback) ----------------
 
 app.post('/api/orders', authenticateToken, async (req, res) => {
     const reserved = [];
@@ -848,10 +591,9 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
             const qty = Number(item.qty ?? item.quantity ?? 1);
 
             if (!productId || !mongoose.Types.ObjectId.isValid(productId) || !Number.isInteger(qty) || qty <= 0) {
-                for (const r of reserved) {
-                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
-                }
-                return res.status(400).json({ message: 'Invalid product or quantity in cart.' });
+                const err = new Error('Invalid product or quantity in cart.');
+                err.statusCode = 400;
+                throw err;
             }
 
             const updatedProduct = await Product.findOneAndUpdate(
@@ -861,13 +603,13 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
             );
 
             if (!updatedProduct) {
-                for (const r of reserved) {
-                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
-                }
-                return res.status(409).json({ message: `Insufficient stock for ${item.title || 'selected product'}.` });
+                const err = new Error(`Insufficient stock for ${item.title || 'selected product'}.`);
+                err.statusCode = 409;
+                throw err;
             }
 
             reserved.push({ productId: updatedProduct._id, qty });
+
             verifiedItems.push({
                 productId: updatedProduct._id,
                 title: updatedProduct.title,
@@ -877,7 +619,8 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
         }
 
         const computedTotal = verifiedItems.reduce(
-            (sum, i) => sum + Number(i.price) * Number(i.qty), 0
+            (sum, i) => sum + Number(i.price) * Number(i.qty),
+            0
         );
 
         const order = new Order({
@@ -894,10 +637,9 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
         if (typeof app.locals.quote === 'function') {
             const priced = await app.locals.quote(order, req.body.couponCode);
             if (req.body.couponCode && !priced) {
-                for (const r of reserved) {
-                    await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
-                }
-                return res.status(400).json({ message: 'Invalid or expired coupon.' });
+                const err = new Error('Invalid or expired coupon.');
+                err.statusCode = 400;
+                throw err;
             }
         }
 
@@ -907,25 +649,21 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
         for (const r of reserved) {
             await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.qty } });
         }
-        res.status(500).json({ message: err.message });
+
+        const status = err.statusCode || 500;
+        res.status(status).json({
+            message: err.message
+        });
     }
 });
 
-
-// ---------------- Update Order Status ----------------
-
-const requireAdmin = (req, res, next) => {
-    const role = String(req.user?.role || "").toLowerCase();
-    if (role !== "admin") {
-        return res.status(403).json({ message: "Admin access required." });
-    }
-    next();
-};
+// ---------------- Update Order Status (Admin Only + Cancel Stock Restore) ----------------
 
 app.put('/api/orders/:id/status', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const nextStatus = req.body.status;
         const existingOrder = await Order.findById(req.params.id);
+
         if (!existingOrder) {
             return res.status(404).json({ message: 'Order not found' });
         }
@@ -945,122 +683,58 @@ app.put('/api/orders/:id/status', authenticateToken, requireAdmin, async (req, r
 
         existingOrder.status = nextStatus;
         await existingOrder.save();
+
         res.json(existingOrder);
     } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-
-// ---------------- Delete Order ----------------
-
-app.delete('/api/orders/:id', async (req, res) => {
-
-    try {
-
-        await Order.findByIdAndDelete(
-            req.params.id
-        );
-
-        res.json({
-
-            message: 'Order deleted'
-
-        });
-
-    } catch (err) {
-
         res.status(500).json({
-
             message: err.message
-
         });
-
     }
-
 });
 
+app.delete('/api/orders/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await Order.findByIdAndDelete(req.params.id);
+        res.json({
+            message: 'Order deleted'
+        });
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
+    }
+});
 
 // ============================================================
 //                       REVIEW ROUTES
 // ============================================================
 
-// ---------------- Get Product Reviews ----------------
+app.get('/api/reviews/product/:id', async (req, res) => {
+    try {
+        const reviews = await Review.find({ productId: req.params.id });
+        const count = reviews.length;
+        const average = count > 0
+            ? (reviews.reduce((acc, item) => item.rating + acc, 0) / count).toFixed(1)
+            : 0;
 
-app.get(
-    '/api/reviews/product/:id',
-    async (req, res) => {
-
-        try {
-
-            const reviews =
-                await Review.find({
-
-                    productId:
-                        req.params.id
-
-                });
-
-            const count =
-                reviews.length;
-
-            const average =
-                count > 0
-                    ? (
-
-                        reviews.reduce(
-
-                            (acc, item) =>
-                                item.rating + acc,
-
-                            0
-
-                        ) / count
-
-                    ).toFixed(1)
-
-                    : 0;
-
-            res.json({
-
-                reviews,
-
-                stats: {
-
-                    average:
-                        Number(average),
-
-                    count
-
-                }
-
-            });
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message:
-                    'Error loading reviews'
-
-            });
-
-        }
-
+        res.json({
+            reviews,
+            stats: {
+                average: Number(average),
+                count
+            }
+        });
+    } catch (err) {
+        res.status(500).json({
+            message: 'Error loading reviews'
+        });
     }
-);
-
-
-// ---------------- Add Review ----------------
+});
 
 app.post('/api/reviews', authenticateToken, async (req, res) => {
-
     try {
-
         const userId = req.user.id || req.user._id;
-
         const user = await User.findById(userId);
-
         const { productId, rating, comment } = req.body;
 
         if (!productId || !rating || rating < 1 || rating > 5) {
@@ -1076,336 +750,210 @@ app.post('/api/reviews', authenticateToken, async (req, res) => {
         });
 
         await review.save();
-
         res.status(201).json({ message: 'Review submitted!', review });
-
     } catch (err) {
-
         res.status(500).json({ message: 'Error saving review', error: err.message });
-
     }
-
 });
 
-
 // ============================================================
-//                       CHAT / MESSAGE ROUTES
+//                       CHAT / MESSAGE ROUTES (SSE)
 // ============================================================
 
-// ---------------- Send Message ----------------
+const chatClients = new Map(); // userId -> Set(res)
+const adminChatClients = new Set(); // Set(res)
 
-app.post(
-    '/api/messages/send',
-    authenticateToken,
-    async (req, res) => {
+function addChatClient(key, res, isAdmin = false) {
+    if (isAdmin) {
+        adminChatClients.add(res);
+        return;
+    }
+    const id = String(key);
+    if (!chatClients.has(id)) chatClients.set(id, new Set());
+    chatClients.get(id).add(res);
+}
 
-        try {
+function removeChatClient(key, res, isAdmin = false) {
+    if (isAdmin) {
+        adminChatClients.delete(res);
+        return;
+    }
+    const id = String(key);
+    const set = chatClients.get(id);
+    if (set) {
+        set.delete(res);
+        if (set.size === 0) chatClients.delete(id);
+    }
+}
 
-            const userId =
-                req.user.id || req.user._id;
+function broadcastChatMessage(messageDoc) {
+    const payload = `event: message\ndata: ${JSON.stringify(messageDoc)}\n\n`;
+    const targetUserId = String(messageDoc.userId);
 
-            const user =
-                await User.findById(userId);
+    const userSet = chatClients.get(targetUserId);
+    if (userSet) {
+        for (const client of userSet) {
+            client.write(payload);
+        }
+    }
+    for (const adminClient of adminChatClients) {
+        adminClient.write(payload);
+    }
+}
 
-            const {
-                text
-            } = req.body;
-
-            const msg =
-                new Message({
-
-                    userId: userId,
-
-                    senderName:
-                        user
-                            ? user.name
-                            : 'Customer',
-
-                    text: text,
-
-                    isAdmin: false
-
-                });
-
-            await msg.save();
-
-            res.status(201).json(msg);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message:
-                    'Error sending message',
-
-                error:
-                    err.message
-
-            });
-
+app.get('/api/messages/stream', async (req, res) => {
+    try {
+        const token = req.query.token;
+        if (!token) {
+            return res.status(401).json({ message: 'Token required for stream' });
         }
 
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const userId = String(decoded.id || decoded._id);
+        const isAdmin = decoded.role === 'admin';
+
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders?.();
+
+        res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+        addChatClient(userId, res, isAdmin);
+
+        const keepAlive = setInterval(() => {
+            res.write(': ping\n\n');
+        }, 25000);
+
+        req.on('close', () => {
+            clearInterval(keepAlive);
+            removeChatClient(userId, res, isAdmin);
+        });
+    } catch (err) {
+        return res.status(401).json({ message: 'Invalid or expired token' });
     }
-);
+});
 
+app.post('/api/messages/send', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id || req.user._id;
+        const user = await User.findById(userId);
+        const { text } = req.body;
 
-// ---------------- My Messages ----------------
+        const msg = new Message({
+            userId: userId,
+            senderName: user ? user.name : 'Customer',
+            text: text,
+            isAdmin: false
+        });
 
-app.get(
-    '/api/messages/my-messages',
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const userId =
-                req.user.id || req.user._id;
-
-            const messages =
-                await Message.find({
-
-                    userId: userId
-
-                }).sort({
-
-                    createdAt: 1
-
-                });
-
-            res.json(messages);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message:
-                    'Error fetching messages'
-
-            });
-
-        }
-
+        await msg.save();
+        broadcastChatMessage(msg);
+        res.status(201).json(msg);
+    } catch (err) {
+        res.status(500).json({
+            message: 'Error sending message',
+            error: err.message
+        });
     }
-);
+});
 
-
-// ---------------- Messages ----------------
-
-app.get(
-    '/api/messages',
-    authenticateToken,
-    async (req, res) => {
-
-        try {
-
-            const userId =
-                req.user.id || req.user._id;
-
-            const messages =
-                await Message.find({
-
-                    userId: userId
-
-                }).sort({
-
-                    createdAt: 1
-
-                });
-
-            res.json(messages);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message:
-                    'Error fetching messages'
-
-            });
-
-        }
-
+app.get('/api/messages/my-messages', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id || req.user._id;
+        const messages = await Message.find({ userId: userId }).sort({ createdAt: 1 });
+        res.json(messages);
+    } catch (err) {
+        res.status(500).json({
+            message: 'Error fetching messages'
+        });
     }
-);
+});
 
-
-// ---------------- Admin: User List ----------------
-
-app.get(
-    '/api/messages/users',
-    async (req, res) => {
-
-        try {
-
-            const users =
-                await User.find({
-
-                    role: 'customer'
-
-                }).select(
-
-                    'name email _id'
-
-                );
-
-            res.json(users);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message: err.message
-
-            });
-
-        }
-
+app.get('/api/messages', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id || req.user._id;
+        const messages = await Message.find({ userId: userId }).sort({ createdAt: 1 });
+        res.json(messages);
+    } catch (err) {
+        res.status(500).json({
+            message: 'Error fetching messages'
+        });
     }
-);
+});
 
-
-// ---------------- Admin: Specific User Messages ----------------
-
-app.get(
-    '/api/messages/user/:userId',
-    async (req, res) => {
-
-        try {
-
-            const messages =
-                await Message.find({
-
-                    userId:
-                        req.params.userId
-
-                }).sort({
-
-                    createdAt: 1
-
-                });
-
-            res.json(messages);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message: err.message
-
-            });
-
-        }
-
+app.get('/api/messages/users', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const users = await User.find({ role: 'customer' }).select('name email _id');
+        res.json(users);
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
     }
-);
+});
 
-
-// ---------------- Admin Reply ----------------
-
-app.post(
-    '/api/messages/reply',
-    async (req, res) => {
-
-        try {
-
-            const {
-                userId,
-                text
-            } = req.body;
-
-            const msg =
-                new Message({
-
-                    userId,
-
-                    senderName: 'Admin',
-
-                    text,
-
-                    isAdmin: true
-
-                });
-
-            await msg.save();
-
-            res.status(201).json(msg);
-
-        } catch (err) {
-
-            res.status(500).json({
-
-                message: err.message
-
-            });
-
-        }
-
+app.get('/api/messages/user/:userId', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const messages = await Message.find({ userId: req.params.userId }).sort({ createdAt: 1 });
+        res.json(messages);
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
     }
-);
+});
 
+app.post('/api/messages/reply', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { userId, text } = req.body;
+
+        const msg = new Message({
+            userId,
+            senderName: 'Admin',
+            text,
+            isAdmin: true
+        });
+
+        await msg.save();
+        broadcastChatMessage(msg);
+        res.status(201).json(msg);
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
+    }
+});
 
 // ============================================================
 //                     HEALTH CHECK
 // ============================================================
 
+require('../lib/features')(app, { mongoose, User, Product, Order, authenticateToken, JWT_SECRET });
+
 app.get('/', (req, res) => {
-
     res.status(200).json({
-
-        message:
-            "Flower Shop Backend is live and working!"
-
+        message: "Flower Shop Backend is live and working!"
     });
-
 });
-
 
 // ============================================================
 //                     LOCAL SERVER
 // ============================================================
 
-const PORT =
-    process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000;
 
 if (!process.env.VERCEL) {
-
     connectDB()
-
         .then(() => {
-
-            app.listen(
-
-                PORT,
-
-                '0.0.0.0',
-
-                () => {
-
-                    console.log(
-
-                        `🚀 Server running on port ${PORT}`
-
-                    );
-
-                }
-
-            );
-
+            app.listen(PORT, '0.0.0.0', () => {
+                console.log(`🚀 Server running on port ${PORT}`);
+            });
         })
-
         .catch((err) => {
-
-            console.error(
-
-                '❌ Failed to start server:',
-                err.message
-
-            );
-
+            console.error('❌ Failed to start server:', err.message);
         });
-
 }
-
 
 // ============================================================
 //                     VERCEL EXPORT
