@@ -17,6 +17,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
 
 const app = express();
 
@@ -27,6 +28,18 @@ app.use(cors());
 
 // Images folder
 app.use('/images', express.static('images'));
+
+// Multer (Memory storage for Vercel Serverless)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB max
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+            return cb(new Error('Only image files are allowed'));
+        }
+        cb(null, true);
+    }
+});
 
 // ---------------- JWT Secret ----------------
 
@@ -462,12 +475,40 @@ app.put('/api/users/profile', authenticateToken, async (req, res) => {
 });
 
 // ============================================================
-//                       PRODUCT ROUTES
+//                       PRODUCT ROUTES (Point 5)
 // ============================================================
 
 app.get('/api/products', async (req, res) => {
     try {
-        const products = await Product.find();
+        const { search = '', category = '', page, limit } = req.query;
+        const query = {};
+
+        if (String(search).trim()) {
+            const safeSearch = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            query.$or = [
+                { title: { $regex: safeSearch, $options: 'i' } },
+                { description: { $regex: safeSearch, $options: 'i' } }
+            ];
+        }
+
+        if (category && String(category).toLowerCase() !== 'all') {
+            query.category = String(category);
+        }
+
+        let mongoQuery = Product.find(query).sort({ _id: -1 });
+
+        if (page || limit) {
+            const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+            const limitNum = Math.min(Math.max(parseInt(limit, 10) || 8, 1), 50);
+            const total = await Product.countDocuments(query);
+
+            res.set('X-Total-Count', String(total));
+            res.set('X-Total-Pages', String(Math.ceil(total / limitNum)));
+
+            mongoQuery = mongoQuery.skip((pageNum - 1) * limitNum).limit(limitNum);
+        }
+
+        const products = await mongoQuery;
         res.json(products);
     } catch (err) {
         res.status(500).json({
@@ -475,6 +516,32 @@ app.get('/api/products', async (req, res) => {
         });
     }
 });
+
+app.post(
+    '/api/products/upload',
+    authenticateToken,
+    requireAdmin,
+    (req, res, next) => {
+        upload.single('image')(req, res, (err) => {
+            if (err) {
+                return res.status(400).json({ message: err.message });
+            }
+            next();
+        });
+    },
+    (req, res) => {
+        try {
+            if (!req.file) {
+                return res.status(400).json({ message: 'Image file is required' });
+            }
+            const base64 = req.file.buffer.toString('base64');
+            const imageUrl = `data:${req.file.mimetype};base64,${base64}`;
+            res.status(201).json({ imageUrl });
+        } catch (err) {
+            res.status(500).json({ message: err.message });
+        }
+    }
+);
 
 app.post('/api/products', authenticateToken, requireAdmin, async (req, res) => {
     try {
