@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -62,7 +63,12 @@
                             <option value="Luxury">Luxury</option>
                         </select>
                     </div>
-                    <div class="col-md-12">
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Upload Image (Multer, max 2MB)</label>
+                        <input type="file" id="pImageFile" class="form-control rounded-3" accept="image/*" onchange="uploadProductImage(this, 'pImageUrl', 'pUploadStatus')">
+                        <small id="pUploadStatus" class="text-muted"></small>
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-medium">Image URL</label>
                         <input type="text" id="pImageUrl" class="form-control rounded-3" placeholder="images/rose.jpg or https://..." required>
                     </div>
@@ -183,7 +189,12 @@
                                     <option value="Luxury">Luxury</option>
                                 </select>
                             </div>
-                            <div class="col-md-12">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium">Upload New Image (Multer, max 2MB)</label>
+                                <input type="file" id="editPImageFile" class="form-control rounded-3" accept="image/*" onchange="uploadProductImage(this, 'editPImageUrl', 'editPUploadStatus')">
+                                <small id="editPUploadStatus" class="text-muted"></small>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label fw-medium">Image URL</label>
                                 <input type="text" id="editPImageUrl" class="form-control rounded-3" placeholder="images/rose.jpg or https://..." required>
                             </div>
@@ -219,6 +230,42 @@
         let adminChatSource = null;
         const seenAdminMsgIds = new Set();
 
+        // Upload Product Image via Multer
+        async function uploadProductImage(fileInput, targetUrlInputId, statusId) {
+            const file = fileInput.files && fileInput.files[0];
+            const statusEl = document.getElementById(statusId);
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                if (statusEl) statusEl.innerHTML = '<span class="text-danger">File must be 2MB or smaller.</span>';
+                fileInput.value = '';
+                return;
+            }
+
+            if (statusEl) statusEl.innerHTML = '<span class="text-secondary">Uploading image...</span>';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const res = await fetch(`${API_URL}/products/upload`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.imageUrl) {
+                    throw new Error(data.message || 'Upload failed');
+                }
+
+                document.getElementById(targetUrlInputId).value = data.imageUrl;
+                if (statusEl) statusEl.innerHTML = '<span class="text-success">Uploaded! Ready to save.</span>';
+            } catch (err) {
+                if (statusEl) statusEl.innerHTML = `<span class="text-danger">${err.message || 'Upload error'}</span>`;
+            }
+        }
+
         // Add Product
         async function handleAddProduct(e) {
             e.preventDefault();
@@ -243,6 +290,8 @@
                 if (res.ok) {
                     alert('🌸 Flower Product Added Successfully!');
                     document.getElementById('addProductForm').reset();
+                    const statusEl = document.getElementById('pUploadStatus');
+                    if (statusEl) statusEl.textContent = '';
                     fetchProducts();
                 } else {
                     alert('Failed to add product.');
@@ -372,6 +421,10 @@
             document.getElementById('editPCategory').value = p.category;
             document.getElementById('editPImageUrl').value = p.imageUrl;
             document.getElementById('editPDescription').value = p.description || '';
+            const fileEl = document.getElementById('editPImageFile');
+            const statusEl = document.getElementById('editPUploadStatus');
+            if (fileEl) fileEl.value = '';
+            if (statusEl) statusEl.textContent = '';
 
             new bootstrap.Modal(document.getElementById('editProductModal')).show();
         }
@@ -566,4 +619,4 @@
         connectAdminChatStream();
     </script>
 </body>
-</html>
+</html>\
